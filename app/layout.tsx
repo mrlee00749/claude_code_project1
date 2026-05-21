@@ -6,8 +6,9 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "Kanban Todo",
-  description: "Kanban board application",
+  title: "Stock Snapshot",
+  description:
+    "종목코드 또는 종목명 입력으로 30일 캔들·이평선·자동 해석을 카드 한 장에",
 };
 
 export default function RootLayout({

@@ -1,5 +1,5 @@
-import { ComponentExample } from "@/components/component-example";
+import { StockSnapshotPage } from "@/components/stock-snapshot/stock-snapshot-page";
 
 export default function Page() {
-return <ComponentExample />;
+  return <StockSnapshotPage />;
 }
