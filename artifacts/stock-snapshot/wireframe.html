@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wireframe: Stock Snapshot</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root {
+    --w-bg: #f5f5f5;
+    --w-border: #ccc;
+    --w-text: #555;
+    --w-muted: #aaa;
+    --w-fill: #eee;
+  }
+
+  * {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--w-text);
+  }
+
+  body { background: var(--w-bg); }
+
+  nav { position: sticky; top: 0; z-index: 40; background: var(--w-bg); border-bottom: 1px solid var(--w-border); }
+  nav button { cursor: pointer; font-size: 13px; }
+  nav button:hover { background: var(--w-fill); border-radius: 4px; }
+  nav button.active { font-weight: bold; border-bottom: 2px solid var(--w-text); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .vp-toggle button {
+    font-size: 12px; padding: 2px 8px;
+    border: 1px solid var(--w-border); cursor: pointer; background: white;
+  }
+  .vp-toggle button:first-child { border-radius: 4px 0 0 4px; }
+  .vp-toggle button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+  .vp-toggle button.active { background: var(--w-text); color: white; }
+
+  body.viewport-mobile .screen-content {
+    max-width: 750px !important;
+    margin: 24px auto !important;
+    border: 2px solid var(--w-border);
+    border-radius: 24px;
+    min-height: 1334px;
+    background: white;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 64px 32px !important;
+  }
+
+  .screen-notes {
+    background: #fffde7;
+    border-left: 3px solid #ffd54f;
+    padding: 12px 16px;
+    margin-top: 24px;
+    font-size: 13px;
+    border-radius: 0 4px 4px 0;
+  }
+  .screen-notes summary {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 12px;
+    color: #b0a050;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .screen-notes p { margin: 6px 0 2px; color: #777; }
+  .screen-notes ul { margin: 4px 0 0 16px; padding: 0; color: #777; }
+  .screen-notes li { margin: 2px 0; }
+
+  /* 시나리오 토글 */
+  .scenario-toggle {
+    display: flex; gap: 0; margin-bottom: 16px; flex-wrap: wrap;
+    border: 1px solid var(--w-border); border-radius: 6px; overflow: hidden;
+    width: fit-content;
+  }
+  .scenario-toggle button {
+    font-size: 11px; padding: 4px 10px; background: white;
+    border: none; border-right: 1px solid var(--w-border); cursor: pointer;
+  }
+  .scenario-toggle button:last-child { border-right: none; }
+  .scenario-toggle button.active { background: var(--w-text); color: white; }
+
+  /* 카드 */
+  .w-card {
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    background: white;
+    overflow: hidden;
+  }
+  .w-card-section { padding: 16px; }
+  .w-card-divider { border-top: 1px dashed var(--w-border); }
+
+  /* 차트 placeholder */
+  .w-chart {
+    width: 100%;
+    height: 160px;
+    background: var(--w-fill);
+    border: 1px solid var(--w-border);
+    border-radius: 6px;
+    position: relative;
+  }
+  .w-chart-label {
+    position: absolute; top: 8px; left: 8px;
+    font-size: 11px; color: var(--w-muted);
+  }
+  .w-chart-legend {
+    position: absolute; top: 8px; right: 8px;
+    font-size: 10px; color: var(--w-muted);
+    display: flex; gap: 8px;
+  }
+
+  /* 스켈레톤 */
+  .w-skel {
+    background: linear-gradient(90deg, var(--w-fill) 0%, #f9f9f9 50%, var(--w-fill) 100%);
+    background-size: 200% 100%;
+    animation: w-skel-shimmer 1.4s ease-in-out infinite;
+    border-radius: 4px;
+    height: 14px;
+  }
+  @keyframes w-skel-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* 입력 오류 메시지 */
+  .w-error-text {
+    font-size: 12px;
+    color: var(--w-text);
+    margin-top: 6px;
+  }
+  .w-error-text::before { content: "⚠ "; color: var(--w-muted); }
+
+  /* 카드 placeholder */
+  .w-card-placeholder {
+    border: 1px dashed var(--w-border);
+    border-radius: 12px;
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--w-muted);
+    font-size: 13px;
+  }
+
+  /* 안내 노티스 (데이터 부족) */
+  .w-notice {
+    font-size: 11px;
+    color: var(--w-muted);
+    padding: 6px 10px;
+    background: var(--w-fill);
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body class="p-0 m-0 viewport-mobile">
+
+<nav class="flex items-center gap-4 px-6 py-2">
+  <span class="text-xs" style="color:var(--w-muted)">wireframe</span>
+  <button id="nav-0" onclick="show(0)" class="px-2 py-1">첫 진입</button>
+  <button id="nav-1" onclick="show(1)" class="px-2 py-1">카드 표시</button>
+  <div class="vp-toggle flex ml-auto">
+    <button id="vp-desktop" onclick="setViewport('desktop')">Desktop</button>
+    <button id="vp-mobile" onclick="setViewport('mobile')" class="active">Mobile</button>
+  </div>
+</nav>
+
+<!-- ─────────────────────────────────────────
+     Screen 0: 첫 진입 (Initial Empty State)
+     ───────────────────────────────────────── -->
+<div id="screen-0" class="screen" data-scenario="initial scenario-2">
+  <div class="screen-content @container max-w-[1344px] mx-auto p-6">
+
+    <h2 class="text-lg font-bold mb-5" style="color:var(--w-muted); border-bottom:1px solid var(--w-border); padding-bottom:8px;">
+      첫 진입 — 입력만
+    </h2>
+
+    <!-- 시나리오 토글 -->
+    <div class="scenario-toggle">
+      <button onclick="setScenario(0, 'initial')" class="active" data-s="initial">초기</button>
+      <button onclick="setScenario(0, 'scenario-2')" data-s="scenario-2">시나리오 2 · 빈 입력</button>
+    </div>
+
+    <!-- 헤더 -->
+    <div class="mb-6">
+      <h1 class="text-xl font-bold mb-1" style="color:var(--w-text)">Stock Snapshot</h1>
+      <p class="text-xs" style="color:var(--w-muted)">종목코드 또는 종목명 한 번 입력으로 30일 캔들·이평선·자동 해석을 카드 한 장에</p>
+    </div>
+
+    <!-- 입력 영역 -->
+    <div class="mb-6">
+      <label class="block text-xs mb-2" style="color:var(--w-muted)">종목코드 또는 종목명</label>
+      <div class="flex gap-2 items-start">
+        <div class="flex-1">
+          <input type="text" placeholder="예: 005930 또는 삼성전자"
+            class="w-full px-3 py-2 rounded border bg-white outline-none"
+            style="border-color: var(--w-border); font-size:14px;"
+            data-input />
+          <!-- 빈 입력 안내 메시지 (scenario-2에서만 노출) -->
+          <div class="w-error-text" data-show="scenario-2">종목코드 또는 종목명을 입력해주세요</div>
+        </div>
+        <button class="px-4 py-2 rounded border bg-white" style="border-color: var(--w-border); font-size:14px;">
+          조회
+        </button>
+      </div>
+    </div>
+
+    <!-- 카드 자리 placeholder -->
+    <div class="w-card-placeholder">
+      <i data-lucide="search" style="width:24px;height:24px; margin-bottom:8px;"></i>
+      <p>종목코드 또는 종목명을 입력하고 "조회"를 눌러주세요</p>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <p>첫 진입 시 사용자가 보는 입력 화면. 카드 영역은 비어 있다.</p>
+        <ul>
+          <li>트리거: 페이지 첫 로드</li>
+          <li>인터랙션: 입력 필드에 종목코드(6자리) 또는 종목명을 입력 → "조회" 버튼 클릭</li>
+          <li>전환: 유효 입력 → "카드 표시" 화면 / 빈 입력 → 같은 화면에 인라인 안내 메시지 노출 (scenario-2)</li>
+        </ul>
+        <p style="margin-top:8px;"><strong>요소 역할:</strong></p>
+        <ul>
+          <li>입력 필드: 종목코드 또는 종목명 단일 입력. 공백 trim 후 `^\d{6}$` 일치 시 코드로, 그 외에는 종목명으로 해석. 카드 상태와 무관하게 항상 보임 (불변 규칙)</li>
+          <li>"조회" 버튼: 입력값 제출 트리거</li>
+          <li>카드 placeholder: 아직 조회 결과가 없을 때 자리 표시</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────
+     Screen 1: 카드 표시 (Card Result)
+     ───────────────────────────────────────── -->
+<div id="screen-1" class="screen" data-scenario="scenario-1 scenario-3 scenario-4 scenario-5 scenario-6 scenario-7 scenario-8">
+  <div class="screen-content @container max-w-[1344px] mx-auto p-6">
+
+    <h2 class="text-lg font-bold mb-5" style="color:var(--w-muted); border-bottom:1px solid var(--w-border); padding-bottom:8px;">
+      카드 표시 — 결과
+    </h2>
+
+    <!-- 시나리오 토글 -->
+    <div class="scenario-toggle">
+      <button onclick="setScenario(1, 'scenario-1')" class="active" data-s="scenario-1">1 · Happy</button>
+      <button onclick="setScenario(1, 'scenario-3')" data-s="scenario-3">3 · 종목 없음</button>
+      <button onclick="setScenario(1, 'scenario-4')" data-s="scenario-4">4 · Fetch 실패</button>
+      <button onclick="setScenario(1, 'scenario-5')" data-s="scenario-5">5 · 데이터 부족</button>
+      <button onclick="setScenario(1, 'scenario-6')" data-s="scenario-6">6 · 해석 로딩</button>
+      <button onclick="setScenario(1, 'scenario-7')" data-s="scenario-7">7 · LLM 실패</button>
+      <button onclick="setScenario(1, 'scenario-8')" data-s="scenario-8">8 · 재검색</button>
+    </div>
+
+    <!-- 헤더 -->
+    <div class="mb-6">
+      <h1 class="text-xl font-bold mb-1" style="color:var(--w-text)">Stock Snapshot</h1>
+      <p class="text-xs" style="color:var(--w-muted)">종목코드 또는 종목명 한 번 입력으로 30일 캔들·이평선·자동 해석을 카드 한 장에</p>
+    </div>
+
+    <!-- 입력 영역 (항상 표시) -->
+    <div class="mb-6">
+      <label class="block text-xs mb-2" style="color:var(--w-muted)">종목코드 또는 종목명</label>
+      <div class="flex gap-2 items-start">
+        <div class="flex-1">
+          <input type="text"
+            class="w-full px-3 py-2 rounded border bg-white outline-none"
+            style="border-color: var(--w-border); font-size:14px;"
+            data-input-value />
+        </div>
+        <button class="px-4 py-2 rounded border bg-white" style="border-color: var(--w-border); font-size:14px;">
+          조회
+        </button>
+      </div>
+    </div>
+
+    <!-- ───────────── 카드 본체 ───────────── -->
+
+    <!-- scenario-1 / 5 / 6 / 7 / 8: 차트 포함 카드 -->
+    <div class="w-card" data-show="scenario-1 scenario-5 scenario-6 scenario-7 scenario-8">
+      <!-- 상단 영역: 종목 식별 + 차트 -->
+      <div class="w-card-section">
+        <div class="flex items-baseline justify-between mb-1 flex-wrap gap-1">
+          <div>
+            <span class="text-base font-bold" data-show="scenario-1 scenario-5 scenario-6 scenario-7" style="color:var(--w-text)">삼성전자</span>
+            <span class="text-base font-bold" data-show="scenario-8" style="color:var(--w-text)">SK하이닉스</span>
+            <span class="text-xs ml-1" data-show="scenario-1 scenario-5 scenario-6 scenario-7" style="color:var(--w-muted)">005930</span>
+            <span class="text-xs ml-1" data-show="scenario-8" style="color:var(--w-muted)">000660</span>
+          </div>
+          <div class="text-right">
+            <div class="text-lg font-bold" data-show="scenario-1 scenario-5 scenario-6 scenario-7" style="color:var(--w-text)">73,500원</div>
+            <div class="text-lg font-bold" data-show="scenario-8" style="color:var(--w-text)">142,000원</div>
+            <div class="text-xs" data-show="scenario-1 scenario-5 scenario-6 scenario-7" style="color:var(--w-muted)">+900 (+1.23%)</div>
+            <div class="text-xs" data-show="scenario-8" style="color:var(--w-muted)">+1,500 (+1.07%)</div>
+          </div>
+        </div>
+
+        <!-- 차트 -->
+        <div class="w-chart mt-3" data-show="scenario-1 scenario-6 scenario-7 scenario-8">
+          <div class="w-chart-label">일봉 30거래일</div>
+          <div class="w-chart-legend">
+            <span>MA5</span><span>MA20</span><span>MA60</span>
+          </div>
+          <svg viewBox="0 0 300 140" preserveAspectRatio="none" width="100%" height="100%">
+            <!-- 캔들 30개 (간단한 stub) -->
+            <g stroke="var(--w-muted)" fill="var(--w-muted)" stroke-width="1">
+              <line x1="14" y1="50" x2="14" y2="100"/><rect x="11" y="65" width="6" height="20"/>
+              <line x1="24" y1="48" x2="24" y2="98"/><rect x="21" y="60" width="6" height="22"/>
+              <line x1="34" y1="55" x2="34" y2="105"/><rect x="31" y="70" width="6" height="18"/>
+              <line x1="44" y1="52" x2="44" y2="100"/><rect x="41" y="64" width="6" height="20"/>
+              <line x1="54" y1="58" x2="54" y2="108"/><rect x="51" y="72" width="6" height="22"/>
+              <line x1="64" y1="56" x2="64" y2="100"/><rect x="61" y="68" width="6" height="18"/>
+              <line x1="74" y1="50" x2="74" y2="96"/><rect x="71" y="60" width="6" height="22"/>
+              <line x1="84" y1="46" x2="84" y2="94"/><rect x="81" y="58" width="6" height="20"/>
+              <line x1="94" y1="44" x2="94" y2="90"/><rect x="91" y="54" width="6" height="20"/>
+              <line x1="104" y1="42" x2="104" y2="88"/><rect x="101" y="52" width="6" height="22"/>
+              <line x1="114" y1="40" x2="114" y2="84"/><rect x="111" y="50" width="6" height="18"/>
+              <line x1="124" y1="42" x2="124" y2="88"/><rect x="121" y="52" width="6" height="22"/>
+              <line x1="134" y1="38" x2="134" y2="84"/><rect x="131" y="50" width="6" height="18"/>
+              <line x1="144" y1="40" x2="144" y2="86"/><rect x="141" y="52" width="6" height="20"/>
+              <line x1="154" y1="42" x2="154" y2="88"/><rect x="151" y="56" width="6" height="22"/>
+              <line x1="164" y1="44" x2="164" y2="92"/><rect x="161" y="60" width="6" height="20"/>
+              <line x1="174" y1="40" x2="174" y2="90"/><rect x="171" y="54" width="6" height="22"/>
+              <line x1="184" y1="36" x2="184" y2="86"/><rect x="181" y="50" width="6" height="20"/>
+              <line x1="194" y1="32" x2="194" y2="84"/><rect x="191" y="46" width="6" height="22"/>
+              <line x1="204" y1="34" x2="204" y2="82"/><rect x="201" y="48" width="6" height="18"/>
+              <line x1="214" y1="32" x2="214" y2="80"/><rect x="211" y="44" width="6" height="22"/>
+              <line x1="224" y1="34" x2="224" y2="80"/><rect x="221" y="46" width="6" height="18"/>
+              <line x1="234" y1="36" x2="234" y2="84"/><rect x="231" y="48" width="6" height="22"/>
+              <line x1="244" y1="34" x2="244" y2="80"/><rect x="241" y="46" width="6" height="20"/>
+              <line x1="254" y1="32" x2="254" y2="78"/><rect x="251" y="42" width="6" height="22"/>
+              <line x1="264" y1="30" x2="264" y2="76"/><rect x="261" y="40" width="6" height="20"/>
+              <line x1="274" y1="28" x2="274" y2="74"/><rect x="271" y="38" width="6" height="22"/>
+              <line x1="284" y1="26" x2="284" y2="72"/><rect x="281" y="36" width="6" height="20"/>
+              <line x1="294" y1="24" x2="294" y2="70"/><rect x="291" y="34" width="6" height="22"/>
+            </g>
+            <!-- MA 라인 3개 -->
+            <polyline points="14,80 34,78 54,75 84,70 114,65 144,62 174,58 204,55 234,55 264,50 294,48"
+              fill="none" stroke="var(--w-text)" stroke-width="1" stroke-dasharray="2 2" opacity="0.6"/>
+            <polyline points="14,70 44,68 74,65 104,60 134,58 164,55 194,52 224,50 254,48 294,45"
+              fill="none" stroke="var(--w-text)" stroke-width="1" opacity="0.6"/>
+            <polyline points="14,60 54,58 94,56 134,54 174,52 214,50 254,46 294,42"
+              fill="none" stroke="var(--w-text)" stroke-width="1.5" opacity="0.9"/>
+          </svg>
+        </div>
+
+        <!-- 차트 (scenario-5: 데이터 부족) -->
+        <div class="w-chart mt-3" data-show="scenario-5">
+          <div class="w-chart-label">일봉 15거래일</div>
+          <div class="w-chart-legend">
+            <span>MA20+ 부족</span>
+          </div>
+          <svg viewBox="0 0 300 140" preserveAspectRatio="none" width="100%" height="100%">
+            <g stroke="var(--w-muted)" fill="var(--w-muted)" stroke-width="1">
+              <!-- 캔들 15개 (반만 차) -->
+              <line x1="14" y1="50" x2="14" y2="100"/><rect x="11" y="65" width="6" height="20"/>
+              <line x1="34" y1="48" x2="34" y2="98"/><rect x="31" y="60" width="6" height="22"/>
+              <line x1="54" y1="55" x2="54" y2="105"/><rect x="51" y="70" width="6" height="18"/>
+              <line x1="74" y1="52" x2="74" y2="100"/><rect x="71" y="64" width="6" height="20"/>
+              <line x1="94" y1="58" x2="94" y2="108"/><rect x="91" y="72" width="6" height="22"/>
+              <line x1="114" y1="56" x2="114" y2="100"/><rect x="111" y="68" width="6" height="18"/>
+              <line x1="134" y1="50" x2="134" y2="96"/><rect x="131" y="60" width="6" height="22"/>
+              <line x1="154" y1="46" x2="154" y2="94"/><rect x="151" y="58" width="6" height="20"/>
+              <line x1="174" y1="44" x2="174" y2="90"/><rect x="171" y="54" width="6" height="20"/>
+              <line x1="194" y1="42" x2="194" y2="88"/><rect x="191" y="52" width="6" height="22"/>
+              <line x1="214" y1="40" x2="214" y2="84"/><rect x="211" y="50" width="6" height="18"/>
+              <line x1="234" y1="42" x2="234" y2="88"/><rect x="231" y="52" width="6" height="22"/>
+              <line x1="254" y1="38" x2="254" y2="84"/><rect x="251" y="50" width="6" height="18"/>
+              <line x1="274" y1="40" x2="274" y2="86"/><rect x="271" y="52" width="6" height="20"/>
+              <line x1="294" y1="42" x2="294" y2="88"/><rect x="291" y="56" width="6" height="22"/>
+            </g>
+            <!-- MA5만 그려진 라인 -->
+            <polyline points="74,80 94,75 114,72 134,68 154,62 174,58 194,55 214,52 234,52 254,48 274,46 294,44"
+              fill="none" stroke="var(--w-text)" stroke-width="1" stroke-dasharray="2 2" opacity="0.7"/>
+          </svg>
+          <div class="absolute bottom-2 left-2">
+            <div class="w-notice">최근 15거래일 데이터 기준 · MA20/MA60 미산정</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 영역: 분석내용 -->
+      <div class="w-card-divider"></div>
+      <div class="w-card-section">
+        <div class="text-xs mb-3" style="color:var(--w-muted); letter-spacing:0.05em;">분석내용</div>
+
+        <!-- 정상 텍스트 (scenario-1, 5, 8) -->
+        <div data-show="scenario-1 scenario-5">
+          <div class="mb-2 flex gap-2">
+            <span class="text-xs font-bold shrink-0" style="color:var(--w-muted);">해석</span>
+            <span class="text-sm" style="color:var(--w-text);">5일선이 20일선을 상향 돌파한 단기 상승 신호 구간입니다.</span>
+          </div>
+          <div class="flex gap-2">
+            <span class="text-xs font-bold shrink-0" style="color:var(--w-muted);">위험</span>
+            <span class="text-sm" style="color:var(--w-text);">60일선과의 이격이 커 단기 되돌림 가능성이 있습니다.</span>
+          </div>
+        </div>
+        <div data-show="scenario-8">
+          <div class="mb-2 flex gap-2">
+            <span class="text-xs font-bold shrink-0" style="color:var(--w-muted);">해석</span>
+            <span class="text-sm" style="color:var(--w-text);">20일선이 우상향하며 추세가 유지되는 흐름입니다.</span>
+          </div>
+          <div class="flex gap-2">
+            <span class="text-xs font-bold shrink-0" style="color:var(--w-muted);">위험</span>
+            <span class="text-sm" style="color:var(--w-text);">최근 거래량이 평균 대비 감소해 추세 약화 신호 가능성이 있습니다.</span>
+          </div>
+        </div>
+
+        <!-- 스켈레톤 (scenario-6) -->
+        <div data-show="scenario-6">
+          <div class="mb-2 flex gap-2 items-center">
+            <span class="text-xs font-bold shrink-0" style="color:var(--w-muted);">해석</span>
+            <div class="w-skel flex-1" style="max-width:280px;"></div>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="text-xs font-bold shrink-0" style="color:var(--w-muted);">위험</span>
+            <div class="w-skel flex-1" style="max-width:240px;"></div>
+          </div>
+        </div>
+
+        <!-- LLM 실패 (scenario-7) -->
+        <div data-show="scenario-7" class="flex flex-col gap-2">
+          <div class="text-sm" style="color:var(--w-text);">
+            <i data-lucide="alert-circle" style="width:14px;height:14px; display:inline; vertical-align:-2px;"></i>
+            해석을 불러올 수 없어요
+          </div>
+          <button class="self-start px-3 py-1 rounded border bg-white" style="border-color: var(--w-border); font-size:12px;">
+            <i data-lucide="refresh-cw" style="width:12px;height:12px; display:inline; vertical-align:-1px;"></i>
+            다시 시도
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- scenario-3: 종목 없음 -->
+    <div class="w-card" data-show="scenario-3">
+      <div class="w-card-section text-center" style="padding: 48px 16px;">
+        <i data-lucide="search-x" style="width:24px;height:24px; margin-bottom:8px; color: var(--w-muted);"></i>
+        <p class="text-sm mb-1" style="color:var(--w-text);">해당 종목을 찾을 수 없어요</p>
+        <p class="text-xs" style="color:var(--w-muted);">입력한 종목코드 또는 종목명을 확인하고 다시 시도해주세요</p>
+      </div>
+    </div>
+
+    <!-- scenario-4: Fetch 실패 -->
+    <div class="w-card" data-show="scenario-4">
+      <div class="w-card-section text-center" style="padding: 48px 16px;">
+        <i data-lucide="cloud-off" style="width:24px;height:24px; margin-bottom:8px; color: var(--w-muted);"></i>
+        <p class="text-sm mb-1" style="color:var(--w-text);">데이터를 가져올 수 없어요</p>
+        <p class="text-xs mb-4" style="color:var(--w-muted);">잠시 후 다시 시도해주세요</p>
+        <button class="px-4 py-2 rounded border bg-white inline-flex items-center gap-1" style="border-color: var(--w-border); font-size:13px;">
+          <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i>
+          다시 시도
+        </button>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <p>유효 종목코드 입력 후 카드가 그려진 결과 화면. 모든 결과 상태(정상·없음·실패·부족·로딩·LLM 실패·재검색)가 같은 레이아웃 위에서 카드 영역만 다르게 그려진다.</p>
+        <ul>
+          <li>트리거: "첫 진입" 화면에서 유효 코드 입력 + "조회" 클릭</li>
+          <li>인터랙션: 입력 필드는 항상 보이고, 새 코드 입력 + "조회"로 카드 갱신 (시나리오 8)</li>
+          <li>전환: 페이지 새로고침 시 "첫 진입"으로 (휘발성)</li>
+        </ul>
+        <p style="margin-top:8px;"><strong>요소 역할:</strong></p>
+        <ul>
+          <li>상단 영역(card top): 종목명·종목코드·현재가·등락률 + 30일 캔들·이평선 5/20/60 차트</li>
+          <li>하단 영역(card bottom, "분석내용"): 해석 한 줄 + 위험 한 줄. 항상 차트 아래</li>
+          <li>"다시 시도" 버튼: scenario-4는 전체 재조회, scenario-7은 LLM 호출만 재시도 (차트는 유지)</li>
+        </ul>
+        <p style="margin-top:8px;"><strong>시나리오 매핑:</strong></p>
+        <ul>
+          <li>1 · Happy: 입력 `삼성전자`(종목명) → 차트 + 해석/위험 한 줄. 동일한 카드가 `005930`(코드) 입력으로도 도달 가능</li>
+          <li>3 · 종목 없음: 코드/이름 어느 쪽이든 매핑 실패 시 "찾을 수 없어요" 메시지 (`존재하지않는종목`, `999999`, `12345` 등 모두 포함)</li>
+          <li>4 · Fetch 실패: 카드 영역이 fetch 실패 메시지 + 재시도 버튼으로 대체</li>
+          <li>5 · 데이터 부족: 캔들 15개 + MA5만 그려지고 "최근 N거래일" 안내</li>
+          <li>6 · 해석 로딩: 차트는 정상, 해석/위험은 스켈레톤</li>
+          <li>7 · LLM 실패: 차트는 정상, 해석/위험 자리에 메시지 + 재시도</li>
+          <li>8 · 재검색: 입력 `SK하이닉스`(종목명) → 종목명·코드·가격·차트·해석/위험이 모두 다른 종목으로 교체</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var currentScreen = 0;
+var screenIds = [];
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('nav-' + id).classList.add('active');
+  currentScreen = id;
+  // 화면 진입 시 해당 화면의 첫 시나리오 적용
+  var firstToggle = document.querySelector('#screen-' + id + ' .scenario-toggle button');
+  if (firstToggle) {
+    var s = firstToggle.getAttribute('data-s');
+    setScenario(id, s);
+  }
+}
+
+function setScenario(screenId, scenarioKey) {
+  var root = document.getElementById('screen-' + screenId);
+  if (!root) return;
+  // toggle button 활성화
+  root.querySelectorAll('.scenario-toggle button').forEach(function(b) {
+    b.classList.toggle('active', b.getAttribute('data-s') === scenarioKey);
+  });
+  // data-show 요소 토글
+  root.querySelectorAll('[data-show]').forEach(function(el) {
+    var keys = el.getAttribute('data-show').split(/\s+/);
+    el.style.display = keys.indexOf(scenarioKey) >= 0 ? '' : 'none';
+  });
+  // scenario-2 입력 영역: 입력 값 시연
+  if (screenId === 0) {
+    var input = root.querySelector('[data-input]');
+    if (input) input.value = '';
+  }
+  if (screenId === 1) {
+    var inputV = root.querySelector('[data-input-value]');
+    if (inputV) {
+      var map = {
+        'scenario-1': '삼성전자',
+        'scenario-3': '존재하지않는종목',
+        'scenario-4': '005930',
+        'scenario-5': '950140',
+        'scenario-6': '005930',
+        'scenario-7': '005930',
+        'scenario-8': 'SK하이닉스',
+      };
+      inputV.value = map[scenarioKey] || '005930';
+    }
+  }
+}
+
+function setViewport(mode) {
+  document.body.classList.remove('viewport-mobile', 'viewport-desktop');
+  document.body.classList.add('viewport-' + mode);
+  document.querySelectorAll('.vp-toggle button').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('vp-' + mode).classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) {
+    screenIds.push(parseInt(b.id.replace('nav-', '')));
+  });
+  var first = document.querySelector('nav button[id^="nav-"]');
+  if (first) first.click();
+  lucide.createIcons();
+});
+</script>
+</body>
+</html>
